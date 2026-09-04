@@ -1,0 +1,15 @@
+[functions.upstox-api]
+verify_jwt = false
+entrypoint = "./functions/upstox-api/index.ts"
+
+[functions.upstox-ws]
+verify_jwt = false
+entrypoint = "./functions/upstox-ws/index.ts"
+
+[functions.fred-data]
+verify_jwt = false
+entrypoint = "./functions/fred-data/index.ts"
+
+[functions.telegram-news]
+verify_jwt = false
+entrypoint = "./functions/telegram-news/index.ts"

@@ -7,6 +7,18 @@ const corsHeaders = {
 };
 
 const UPSTOX_API_BASE = "https://api.upstox.com/v2";
+const WORLD_INDICES = [
+  { id: "DJI", name: "Dow Jones", country: "US", symbol: "%5EDJI" },
+  { id: "SP500", name: "S&P 500", country: "US", symbol: "%5EGSPC" },
+  { id: "NASDAQ", name: "Nasdaq", country: "US", symbol: "%5EIXIC" },
+  { id: "RUSSELL", name: "Small Cap 2000", country: "US", symbol: "%5ERUT" },
+  { id: "VIX", name: "S&P 500 VIX", country: "US", symbol: "%5EVIX" },
+  { id: "TSX", name: "S&P/TSX", country: "CA", symbol: "%5EGSPTSE" },
+  { id: "FTSE", name: "FTSE 100", country: "GB", symbol: "%5EFTSE" },
+  { id: "DAX", name: "DAX", country: "DE", symbol: "%5EGDAXI" },
+  { id: "NIKKEI", name: "Nikkei 225", country: "JP", symbol: "%5EN225" },
+  { id: "HANGSENG", name: "Hang Seng", country: "HK", symbol: "%5EHSI" },
+];
 
 function getAccessToken(): string {
   const token = Deno.env.get("UPSTOX_ANALYTICS_TOKEN") || Deno.env.get("UPSTOX_ACCESS_TOKEN");
@@ -211,6 +223,43 @@ async function handleOptionChain(req: Request, url: URL): Promise<Response> {
     expiry: actualExpiry,
     contracts,
   });
+}
+
+async function handleWorldIndices(): Promise<Response> {
+  const indices = await Promise.all(WORLD_INDICES.map(async (index) => {
+    try {
+      const response = await fetch(
+        `https://query1.finance.yahoo.com/v8/finance/chart/${index.symbol}?range=3y&interval=1d`,
+        { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" } }
+      );
+      if (!response.ok) return { ...index, last: 0, high: 0, low: 0, change: 0, changePercent: 0, performance: null };
+      const body = await response.json();
+      const result = body?.chart?.result?.[0];
+      const meta = result?.meta;
+      const closes: number[] = (result?.indicators?.quote?.[0]?.close || []).filter((value: unknown): value is number => typeof value === "number");
+      const last = meta?.regularMarketPrice ?? closes.at(-1) ?? 0;
+      const previous = meta?.previousClose ?? closes.at(-2) ?? last;
+      const change = last - previous;
+      const performance = (days: number): number | null => {
+        if (closes.length <= days) return null;
+        const base = closes[closes.length - 1 - days];
+        return base ? ((last - base) / base) * 100 : null;
+      };
+      return {
+        ...index,
+        last,
+        high: meta?.regularMarketDayHigh ?? 0,
+        low: meta?.regularMarketDayLow ?? 0,
+        change,
+        changePercent: previous ? (change / previous) * 100 : 0,
+        performance: { week: performance(5), month: performance(21), ytd: performance(252), year: performance(252), threeYear: performance(756) },
+        fetchedAt: Date.now(),
+      };
+    } catch {
+      return { ...index, last: 0, high: 0, low: 0, change: 0, changePercent: 0, performance: null };
+    }
+  }));
+  return jsonResponse({ indices });
 }
 
 async function handleMarketStatus(url: URL): Promise<Response> {
@@ -444,6 +493,8 @@ Deno.serve(async (req: Request) => {
         return await handleOptionChain(req, url);
       case "/market-status":
         return await handleMarketStatus(url);
+      case "/world-indices":
+        return await handleWorldIndices();
       case "/search":
         return await handleSearch(url);
       case "/health":

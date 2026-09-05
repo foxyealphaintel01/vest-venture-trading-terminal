@@ -150,3 +150,22 @@ export interface MarketStatusInfo {
   currentTimeIST: string;
   nextEvent: string;
 }
+
+export interface WorldIndex {
+  id: string;
+  name: string;
+  country: string;
+  last: number;
+  high: number;
+  low: number;
+  change: number;
+  changePercent: number;
+  performance: {
+    week: number | null;
+    month: number | null;
+    ytd: number | null;
+    year: number | null;
+    threeYear: number | null;
+  } | null;
+  fetchedAt: number;
+}

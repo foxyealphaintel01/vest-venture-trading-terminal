@@ -8,12 +8,20 @@ import type { IndexSymbol, OptionChainRow } from '@/types';
 
 const SYMBOLS: IndexSymbol[] = ['NIFTY 50', 'BANK NIFTY', 'SENSEX'];
 
+const EXPIRIES: { label: string; value: string }[] = [
+  { label: 'CURRENT WEEK', value: 'current_week' },
+  { label: 'NEXT WEEK', value: 'next_week' },
+  { label: 'CURRENT MONTH', value: 'current_month' },
+  { label: 'NEXT MONTH', value: 'next_month' },
+];
+
 export function OptionChainPage() {
   const [symbol, setSymbol] = useState<IndexSymbol>('NIFTY 50');
+  const [expiry, setExpiry] = useState<string>('current_month');
   const optionChain = useStore((s) => s.optionChain);
   const loading = useStore((s) => s.loadingOptionChain);
   const error = useStore((s) => s.optionChainError);
-  const { loaded } = useOptionChain(symbol);
+  const { loaded } = useOptionChain(symbol, expiry);
 
   const maxCallOI = useMemo(() => {
     if (!optionChain) return 0;
@@ -46,6 +54,26 @@ export function OptionChainPage() {
               </button>
             ))}
           </div>
+        </div>
+      </SlideUp>
+
+      <SlideUp>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[10px] font-mono text-slate-500 tracking-wider mr-1">EXPIRY:</span>
+          {EXPIRIES.map((e) => (
+            <button
+              key={e.value}
+              onClick={() => setExpiry(e.value)}
+              className={cn(
+                'px-2.5 py-1 text-[10px] font-mono font-medium rounded border transition-colors',
+                expiry === e.value
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-border bg-bg-tertiary/50 text-slate-500 hover:text-slate-300'
+              )}
+            >
+              {e.label}
+            </button>
+          ))}
         </div>
       </SlideUp>
 

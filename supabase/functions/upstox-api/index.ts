@@ -9,7 +9,7 @@ const corsHeaders = {
 const UPSTOX_API_BASE = "https://api.upstox.com/v2";
 
 function getAccessToken(): string {
-  const token = Deno.env.get("UPSTOX_ACCESS_TOKEN") || Deno.env.get("UPSTOX_ANALYTICS_TOKEN");
+  const token = Deno.env.get("UPSTOX_ANALYTICS_TOKEN") || Deno.env.get("UPSTOX_ACCESS_TOKEN");
   if (!token) throw new Error("UPSTOX ACCESS TOKEN NOT CONFIGURED");
   return token;
 }
